@@ -1,0 +1,44 @@
+# Python
+__pycache__/
+*.py[cod]
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Virtualenvs
+.venv/
+venv/
+env/
+
+# Data & Database
+data/polyquant.duckdb
+data/polyquant.duckdb.wal
+logs/
+
+# Credentials
+.env
+config/settings.yaml
+!config/settings.example.yaml
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb
+
+# Test coverage
+.coverage
+htmlcov/
+.pytest_cache/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# Notebook figures (generated)
+notebooks/figures/
+
+# Docker
+.dockerignore
