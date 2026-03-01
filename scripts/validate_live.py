@@ -141,18 +141,18 @@ async def fetch_trades(
 
 async def fetch_price_history(
     client: httpx.AsyncClient,
-    market_ids: list[str],
-    lookback_days: int = 30,
-    fidelity: int = 3600,   # 1-hour candles
+    token_ids: list[str],
+    lookback_days: int = 7,
+    fidelity: int = 60,   # 1-min candles (Polymarket public API supports ~7 days)
     max_markets: int = 10,
 ) -> dict[str, pd.DataFrame]:
-    """Fetch historical OHLC price data."""
-    logger.info(f"Fetching {lookback_days}d price history for {min(len(market_ids), max_markets)} markets...")
+    """Fetch historical price data using token IDs (not conditionIds)."""
+    logger.info(f"Fetching {lookback_days}d price history for {min(len(token_ids), max_markets)} tokens...")
     now = int(time.time())
     start_ts = now - lookback_days * 86400
     results = {}
 
-    for market_id in market_ids[:max_markets]:
+    for market_id in token_ids[:max_markets]:
         try:
             data = await clob_get(
                 client, "/prices-history",
@@ -408,14 +408,17 @@ def validate_regime_detection(price_histories: dict[str, pd.DataFrame]) -> dict:
         hmm.fit(price)
 
         if hmm.is_fitted:
-            regime = hmm.get_current_regime(price)
-            results.append({
-                "market_id": market_id[:30],
-                "n_obs": len(price),
-                "current_regime": regime.regime.value,
-                "state_probability": round(regime.state_probability, 3),
-                "vol_estimate": round(regime.vol_estimate, 5),
-            })
+            try:
+                regime = hmm.get_current_regime(price)
+                results.append({
+                    "market_id": market_id[:30],
+                    "n_obs": len(price),
+                    "current_regime": regime.regime.value,
+                    "state_probability": round(regime.state_probability, 3),
+                    "vol_estimate": round(regime.vol_estimate, 5),
+                })
+            except Exception as e:
+                logger.debug(f"HMM regime prediction error for {market_id[:20]}: {e}")
 
     return {
         "markets_analyzed": len(results),
@@ -458,19 +461,27 @@ async def run_validation(args: argparse.Namespace) -> None:
             print(f"    {i+1}. {q[:60]} (vol: ${vol:,.0f})")
 
         # Extract token IDs
+        # NOTE: clobTokenIds from Gamma API is a JSON-encoded string, e.g. '["1234...", "5678..."]'
         token_ids = []
         market_ids = []
         for m in markets:
             mid = m.get("conditionId") or m.get("id", "")
             market_ids.append(mid)
+
+            def _extract_tids(raw) -> list[str]:
+                if isinstance(raw, str):
+                    try:
+                        parsed = json.loads(raw)
+                        return [t for t in parsed if t and isinstance(t, str)]
+                    except (json.JSONDecodeError, TypeError):
+                        return []
+                elif isinstance(raw, list):
+                    return [t for t in raw if t and isinstance(t, str)]
+                return []
+
+            token_ids.extend(_extract_tids(m.get("clobTokenIds", "[]")))
             for inner in m.get("markets", []):
-                for tid in inner.get("clobTokenIds", []):
-                    if tid:
-                        token_ids.append(tid)
-            # Also try top-level clobTokenIds
-            for tid in m.get("clobTokenIds", []):
-                if tid:
-                    token_ids.append(tid)
+                token_ids.extend(_extract_tids(inner.get("clobTokenIds", "[]")))
 
         token_ids = list(dict.fromkeys(token_ids))  # Deduplicate, preserve order
         print(f"  ✓ {len(token_ids)} tokens identified")
@@ -487,9 +498,11 @@ async def run_validation(args: argparse.Namespace) -> None:
         print(f"  ✓ {total_trades} trades fetched across {len(trades)} tokens")
 
         # ─── Price history ────────────────────────────────────────────────
-        print("\n[4/5] Fetching price history (last 30 days)...")
+        # Use token_ids (numeric), NOT conditionIds (hex) — CLOB API requires token IDs
+        # Polymarket public API supports ~7 days of history; use fidelity=60 (1-min candles)
+        print("\n[4/5] Fetching price history (last 7 days, 1-min candles)...")
         price_histories = await fetch_price_history(
-            client, market_ids, lookback_days=30, fidelity=3600,
+            client, token_ids, lookback_days=7, fidelity=60,
             max_markets=min(10, args.max_markets // 2)
         )
         print(f"  ✓ Price history for {len(price_histories)} markets")

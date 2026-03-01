@@ -72,12 +72,23 @@ def parse_order_book_levels(
     if isinstance(asks_json, str):
         asks_json = json.loads(asks_json)
 
+    def _to_price_size(entry) -> tuple[float, float] | None:
+        if isinstance(entry, dict):
+            p = entry.get("price", entry.get("p"))
+            s = entry.get("size", entry.get("s"))
+            if p is None or s is None:
+                return None
+            return float(p), float(s)
+        elif hasattr(entry, "__len__") and len(entry) >= 2:
+            return float(entry[0]), float(entry[1])
+        return None
+
     bids = sorted(
-        [(float(b[0]), float(b[1])) for b in bids_json if len(b) >= 2],
+        [ps for b in bids_json if (ps := _to_price_size(b)) is not None],
         reverse=True,
     )[:levels]
     asks = sorted(
-        [(float(a[0]), float(a[1])) for a in asks_json if len(a) >= 2],
+        [ps for a in asks_json if (ps := _to_price_size(a)) is not None],
     )[:levels]
 
     return bids, asks

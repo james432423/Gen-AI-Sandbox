@@ -39,10 +39,12 @@ def _load_yaml(path: Path) -> dict[str, Any]:
 
 
 class DuckDBSettings(BaseSettings):
+    model_config = SettingsConfigDict(extra="ignore")
     path: str = str(DATA_DIR / "polyquant.duckdb")
 
 
 class PostgresSettings(BaseSettings):
+    model_config = SettingsConfigDict(extra="ignore")
     host: str = "localhost"
     port: int = 5432
     database: str = "polyquant"
@@ -60,17 +62,20 @@ class PostgresSettings(BaseSettings):
 
 
 class DatabaseSettings(BaseSettings):
+    model_config = SettingsConfigDict(extra="ignore")
     duckdb: DuckDBSettings = Field(default_factory=DuckDBSettings)
     postgres: PostgresSettings = Field(default_factory=PostgresSettings)
 
 
 class RateLimitSettings(BaseSettings):
+    model_config = SettingsConfigDict(extra="ignore")
     requests_per_second: float = 5.0
     max_retries: int = 3
     backoff_factor: float = 2.0
 
 
 class PolymarketSettings(BaseSettings):
+    model_config = SettingsConfigDict(extra="ignore")
     clob_api_url: str = "https://clob.polymarket.com"
     gamma_api_url: str = "https://gamma-api.polymarket.com"
     subgraph_url: str = "https://api.thegraph.com/subgraphs/name/polymarket/matic-markets"
@@ -80,25 +85,29 @@ class PolymarketSettings(BaseSettings):
 
 
 class NewsSettings(BaseSettings):
-    newsapi_key: str = Field(default="", alias="NEWSAPI_KEY")
+    model_config = SettingsConfigDict(extra="ignore")
+    newsapi_key: str = ""
     gdelt_enabled: bool = True
     gdelt_base_url: str = "https://api.gdeltproject.org/api/v2"
 
 
 class SocialSettings(BaseSettings):
-    twitter_bearer_token: str = Field(default="", alias="TWITTER_BEARER_TOKEN")
-    reddit_client_id: str = Field(default="", alias="REDDIT_CLIENT_ID")
-    reddit_client_secret: str = Field(default="", alias="REDDIT_CLIENT_SECRET")
+    model_config = SettingsConfigDict(extra="ignore")
+    twitter_bearer_token: str = ""
+    reddit_client_id: str = ""
+    reddit_client_secret: str = ""
     reddit_user_agent: str = "polyquant/0.1"
 
 
 class AlternativeVenueSettings(BaseSettings):
+    model_config = SettingsConfigDict(extra="ignore")
     kalshi_api_url: str = "https://trading-api.kalshi.com/trade-api/v2"
-    kalshi_api_key: str = Field(default="", alias="KALSHI_API_KEY")
+    kalshi_api_key: str = ""
     metaculus_api_url: str = "https://www.metaculus.com/api2"
 
 
 class DataSourceSettings(BaseSettings):
+    model_config = SettingsConfigDict(extra="ignore")
     polymarket: PolymarketSettings = Field(default_factory=PolymarketSettings)
     news: NewsSettings = Field(default_factory=NewsSettings)
     social: SocialSettings = Field(default_factory=SocialSettings)
@@ -108,23 +117,27 @@ class DataSourceSettings(BaseSettings):
 
 
 class TransactionCostSettings(BaseSettings):
+    model_config = SettingsConfigDict(extra="ignore")
     spread_bps: float = 30.0
     slippage_bps: float = 20.0
     gas_usd: float = 0.10
 
 
 class WalkForwardSettings(BaseSettings):
+    model_config = SettingsConfigDict(extra="ignore")
     train_window_days: int = 90
     test_window_days: int = 30
     step_days: int = 7
 
 
 class KellySettings(BaseSettings):
+    model_config = SettingsConfigDict(extra="ignore")
     fraction: float = 0.25
     max_position_pct: float = 0.15
 
 
 class AlphaEvalSettings(BaseSettings):
+    model_config = SettingsConfigDict(extra="ignore")
     train_test_split: float = 0.7
     walk_forward: WalkForwardSettings = Field(default_factory=WalkForwardSettings)
     transaction_costs: TransactionCostSettings = Field(
@@ -136,6 +149,7 @@ class AlphaEvalSettings(BaseSettings):
 
 
 class SignalEngineSettings(BaseSettings):
+    model_config = SettingsConfigDict(extra="ignore")
     ensemble_method: str = "gradient_boosting"
     signal_decay_halflife_hours: float = 6.0
     min_signal_strength: float = 0.55
@@ -143,6 +157,7 @@ class SignalEngineSettings(BaseSettings):
 
 
 class LoggingSettings(BaseSettings):
+    model_config = SettingsConfigDict(extra="ignore")
     level: str = "INFO"
     format: str = "%(asctime)s | %(name)-30s | %(levelname)-8s | %(message)s"
     file: str = str(LOG_DIR / "polyquant.log")

@@ -193,10 +193,12 @@ class HMMRegimeDetector:
 
         X = self._prepare_features(price_series)
         posteriors = self.model.predict_proba(X)
+        # Use tail of price_series index to match actual feature rows (rolling drops leading NaNs)
+        idx = price_series.index[-len(X):]
         df = pd.DataFrame(
             posteriors,
             columns=[f"state_{i}" for i in range(self.n_states)],
-            index=price_series.index[1:],
+            index=idx,
         )
         return df
 
